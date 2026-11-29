@@ -351,18 +351,29 @@ test('includes nested docs and tests Markdown as contained evidence', () => {
   fs.mkdirSync(path.join(repoPath, 'docs', 'guide'), { recursive: true });
   fs.mkdirSync(path.join(repoPath, 'tests'), { recursive: true });
   fs.mkdirSync(outside);
+  fs.mkdirSync(path.join(outside, 'nested'));
   fs.writeFileSync(path.join(repoPath, 'docs', 'guide', 'API.md'), '# API evidence');
   fs.writeFileSync(path.join(repoPath, 'tests', 'behavior.md'), '# Test evidence');
   fs.writeFileSync(path.join(outside, 'secret.md'), '# External evidence');
+  fs.writeFileSync(path.join(outside, 'nested', 'secret.md'), '# Nested external evidence');
+  fs.mkdirSync(path.join(repoPath, 'docs', 'local'));
+  fs.writeFileSync(path.join(repoPath, 'docs', 'local', 'contained.md'), '# Contained evidence');
   fs.symlinkSync(path.join(outside, 'secret.md'), path.join(repoPath, 'docs', 'external.md'));
+  fs.symlinkSync(outside, path.join(repoPath, 'docs', 'external-dir'));
+  fs.symlinkSync(outside, path.join(repoPath, 'tests', 'external-dir'));
+  fs.symlinkSync(path.join(outside, 'nested'), path.join(repoPath, 'docs', 'guide', 'nested-external'));
+  fs.symlinkSync(path.join(outside, 'nested'), path.join(repoPath, 'tests', 'nested-external'));
   try {
     const result = generateContent(repoPath, ['video-script']);
     const cited = result.facts.files.filter(name => name.endsWith('.md'));
     assert.ok(cited.includes(path.join('docs', 'guide', 'API.md')));
     assert.ok(cited.includes(path.join('tests', 'behavior.md')));
+    assert.ok(cited.includes(path.join('docs', 'local', 'contained.md')));
     assert.ok(cited.every(name => fs.realpathSync(path.join(repoPath, name)).startsWith(`${fs.realpathSync(repoPath)}${path.sep}`)));
     assert.ok(!cited.some(name => name.includes('external')));
+    assert.doesNotMatch(JSON.stringify(result), /External evidence/);
     assert.match(result.outputs['video-script'], /docs[\\/]guide[\\/]API\.md/);
+    assert.match(result.outputs['video-script'], /docs[\\/]local[\\/]contained\.md/);
     assert.match(result.outputs['video-script'], /tests[\\/]behavior\.md/);
   } finally { fs.rmSync(parent, { recursive: true, force: true }); }
 });
