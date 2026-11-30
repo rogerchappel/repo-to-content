@@ -13,8 +13,9 @@
     "smoke": "bash scripts/smoke.sh",
     "package:smoke": "node scripts/package-smoke.js",
     "demo:check-promo-claims": "bash demo/check-promo-claims.sh",
-    "release:check": "npm run check && npm run build && npm test && npm run smoke && npm run demo:check-promo-claims && npm run package:smoke",
-    "lint": "npm run check"
+    "release:check": "npm run check && npm run test:ci-contract && npm run build && npm test && npm run smoke && npm run demo:check-promo-claims && npm run package:smoke",
+    "lint": "npm run check",
+    "test:ci-contract": "node --test test/ci-contract.test.js"
   },
   "keywords": [
     "agent-skill",
