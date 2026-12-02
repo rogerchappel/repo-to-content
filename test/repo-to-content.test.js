@@ -267,6 +267,19 @@ for (const [name, args, message] of [
   });
 }
 test('cli check-claims exits nonzero for unsupported claims', () => { fs.writeFileSync('tmp-claim.md','Unverified enterprise claim'); fs.writeFileSync('tmp-evidence.json',JSON.stringify({evidence:[]})); const r=spawnSync('node',['src/cli.js','--check-claims','tmp-claim.md','tmp-evidence.json'],{encoding:'utf8'}); assert.equal(r.status,2); fs.rmSync('tmp-claim.md'); fs.rmSync('tmp-evidence.json'); });
+test('cli check-claims rejects non-array evidence with a clear input error', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-to-content-claims-'));
+  try {
+    fs.writeFileSync(path.join(cwd, 'claim.md'), 'Enterprise ready');
+    fs.writeFileSync(path.join(cwd, 'evidence.json'), JSON.stringify({ evidence: { claim: 'enterprise' } }));
+    const result = spawnSync('node', [cli, '--check-claims', 'claim.md', 'evidence.json'], { cwd, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Evidence file "evidence" must be an array/);
+    assert.equal(result.stdout, '');
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
 test('cli check-claims exits 2 for a short unsupported claim', () => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-to-content-claims-'));
   try {
