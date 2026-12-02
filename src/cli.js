@@ -10,7 +10,9 @@ if (!cmdOrRepo || cmdOrRepo === '--help') {
 try {
   if (cmdOrRepo === '--check-claims') {
     if (args.length !== 2) throw new Error('--check-claims requires a content file and an evidence file');
-    const markdown = fs.readFileSync(args[0],'utf8'); const evidence = JSON.parse(fs.readFileSync(args[1],'utf8')).evidence || [];
+    const markdown = fs.readFileSync(args[0],'utf8'); const document = JSON.parse(fs.readFileSync(args[1],'utf8'));
+    const evidence = document.evidence ?? [];
+    if (!Array.isArray(evidence)) throw new Error('Evidence file "evidence" must be an array');
     const result = checkClaims(markdown, evidence); console.log(JSON.stringify(result,null,2)); process.exit(result.ok ? 0 : 2);
   }
   if (cmdOrRepo.startsWith('--')) throw new Error(`Unknown option: ${cmdOrRepo}`);
