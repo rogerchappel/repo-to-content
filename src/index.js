@@ -18,7 +18,7 @@ export function inspectRepo(repoPath) {
       if (contents !== undefined) files[name] = contents;
     }
   }
-  const gitLog = safeGit(repoPath);
+  const gitLog = safeGit(repoRoot);
   const packageJson = parsePackageJson(files, warnings);
   const readmeTitle = (files['README.md'] || '').match(/^#\s+(.+)$/m)?.[1] || packageJson.name || path.basename(repoPath);
   const bullets = [...(files['README.md'] || '').matchAll(/^-\s+(.+)$/gm)].slice(0,5).map(m=>m[1].replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'));

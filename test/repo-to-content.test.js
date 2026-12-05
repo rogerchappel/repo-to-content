@@ -390,3 +390,31 @@ test('includes nested docs and tests Markdown as contained evidence', () => {
     assert.match(result.outputs['video-script'], /tests[\\/]behavior\.md/);
   } finally { fs.rmSync(parent, { recursive: true, force: true }); }
 });
+
+test('inspection reads Git history from the canonical target of a repository symlink', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-to-content-symlink-'));
+  const scanned = path.join(cwd, 'scanned');
+  const parent = path.join(cwd, 'parent');
+  fs.mkdirSync(scanned);
+  fs.mkdirSync(parent);
+  try {
+    fs.writeFileSync(path.join(scanned, 'package.json'), JSON.stringify({ name: 'scanned-repo' }));
+    fs.writeFileSync(path.join(parent, 'package.json'), JSON.stringify({ name: 'parent-repo' }));
+    for (const dir of [scanned, parent]) {
+      execFileSync('git', ['init', '--quiet'], { cwd: dir });
+      execFileSync('git', ['config', 'user.name', 'Test Fixture'], { cwd: dir });
+      execFileSync('git', ['config', 'user.email', 'fixture@example.invalid'], { cwd: dir });
+      execFileSync('git', ['add', 'package.json'], { cwd: dir });
+    }
+    execFileSync('git', ['commit', '--quiet', '-m', 'scanned repository history'], { cwd: scanned });
+    execFileSync('git', ['commit', '--quiet', '-m', 'parent repository history'], { cwd: parent });
+    const link = path.join(parent, 'linked-repository');
+    fs.symlinkSync(scanned, link, 'dir');
+
+    const result = inspectRepo(link);
+    assert.match(result.gitLog[0], /scanned repository history$/);
+    assert.doesNotMatch(result.gitLog.join('\n'), /parent repository history/);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
