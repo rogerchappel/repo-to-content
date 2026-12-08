@@ -4,6 +4,15 @@ import fs from 'node:fs';
 
 const workflowPath = '.github/workflows/ci.yml';
 const packagePath = 'package.json';
+const releaseGates = [
+  'npm run check',
+  'npm run test:ci-contract',
+  'npm run build',
+  'npm test',
+  'npm run smoke',
+  'npm run demo:check-promo-claims',
+  'npm run package:smoke',
+];
 
 function inspect(workflow, manifestText) {
   const manifest = JSON.parse(manifestText);
@@ -18,6 +27,7 @@ function inspect(workflow, manifestText) {
     invokesReleaseCheck: /^\s*- run:\s*npm run release:check\s*$/m.test(workflow),
     definesReleaseCheck: typeof manifest.scripts?.['release:check'] === 'string',
     releaseCheckTestsContract: manifest.scripts?.['release:check']?.includes('npm run test:ci-contract') ?? false,
+    releaseGates: manifest.scripts?.['release:check']?.split('&&').map((gate) => gate.trim()) ?? [],
   };
 }
 
@@ -31,6 +41,7 @@ test('CI covers Node 22 and 24 and invokes the package release check', () => {
   assert.equal(result.invokesReleaseCheck, true);
   assert.equal(result.definesReleaseCheck, true);
   assert.equal(result.releaseCheckTestsContract, true);
+  assert.deepEqual(result.releaseGates, releaseGates);
 });
 
 test('contract inspection detects workflow and release-script drift', () => {
@@ -45,4 +56,9 @@ test('contract inspection detects workflow and release-script drift', () => {
   assert.equal(inspect(workflow.replace('actions/setup-node@v5', 'actions/setup-node@v4'), serialized).setupNode, 'v4');
   manifest.scripts['release:check'] = manifest.scripts['release:check'].replace('npm run test:ci-contract && ', '');
   assert.equal(inspect(workflow, JSON.stringify(manifest)).releaseCheckTestsContract, false);
+  for (const gate of releaseGates) {
+    const withoutGate = manifest.scripts['release:check'].replace(`${gate} && `, '').replace(` && ${gate}`, '');
+    const changed = { ...manifest, scripts: { ...manifest.scripts, 'release:check': withoutGate } };
+    assert.notDeepEqual(inspect(workflow, JSON.stringify(changed)).releaseGates, releaseGates);
+  }
 });
