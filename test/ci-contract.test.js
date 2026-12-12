@@ -31,9 +31,9 @@ function inspect(workflow, manifestText) {
   };
 }
 
-test('CI covers Node 22 and 24 and invokes the package release check', () => {
+test('CI covers Node 22 through 24 and invokes the package release check', () => {
   const result = inspect(fs.readFileSync(workflowPath, 'utf8'), fs.readFileSync(packagePath, 'utf8'));
-  assert.deepEqual(result.versions, ['22', '24']);
+  assert.deepEqual(result.versions, ['22', '23', '24']);
   assert.equal(result.checkout, 'v5');
   assert.equal(result.setupNode, 'v5');
   assert.equal(result.usesMatrix, true);
