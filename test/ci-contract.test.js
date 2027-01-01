@@ -42,7 +42,7 @@ function inspect(workflow, manifestText) {
 
 test('CI covers Node 22 through 24 and invokes the package release check', () => {
   const result = inspect(fs.readFileSync(workflowPath, 'utf8'), fs.readFileSync(packagePath, 'utf8'));
-  assert.deepEqual(result.versions, ['22', '24']);
+  assert.deepEqual(result.versions, ['22', '23', '24']);
   assert.equal(result.validMatrix, true);
   assert.equal(result.withinEngineRange, true);
   assert.equal(result.checkout, 'v5');
@@ -59,12 +59,12 @@ test('contract inspection detects workflow and release-script drift', () => {
   const workflow = fs.readFileSync(workflowPath, 'utf8');
   const manifest = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
   const serialized = JSON.stringify(manifest);
-  assert.equal(inspect(workflow.replace("'22', '24'", "'22', '23'"), serialized).withinEngineRange, true);
-  assert.equal(inspect(workflow.replace("'22', '24'", "'21', '24'"), serialized).withinEngineRange, false);
-  assert.deepEqual(inspect(workflow.replace("'22', '24'", '22, 24'), serialized).versions, ['22', '24']);
-  assert.equal(inspect(workflow.replace("'22', '24'", '22, 24'), serialized).withinEngineRange, true);
-  assert.equal(inspect(workflow.replace("'22', '24'", '22, invalid'), serialized).validMatrix, false);
-  assert.equal(inspect(workflow.replace("'22', '24'", ''), serialized).withinEngineRange, false);
+  assert.equal(inspect(workflow.replace("'22', '23', '24'", "'22', '23'"), serialized).withinEngineRange, true);
+  assert.equal(inspect(workflow.replace("'22', '23', '24'", "'21', '24'"), serialized).withinEngineRange, false);
+  assert.deepEqual(inspect(workflow.replace("'22', '23', '24'", '22, 23, 24'), serialized).versions, ['22', '23', '24']);
+  assert.equal(inspect(workflow.replace("'22', '23', '24'", '22, 23, 24'), serialized).withinEngineRange, true);
+  assert.equal(inspect(workflow.replace("'22', '23', '24'", '22, invalid'), serialized).validMatrix, false);
+  assert.equal(inspect(workflow.replace("'22', '23', '24'", ''), serialized).withinEngineRange, false);
   assert.equal(inspect(workflow.replace('npm run release:check', 'npm test'), serialized).invokesReleaseCheck, false);
   assert.equal(inspect(workflow.replace('node-version: ${{ matrix.node-version }}', "node-version: '22'"), serialized).usesMatrix, false);
   assert.equal(inspect(workflow.replace('npm ci', 'npm install'), serialized).installsCleanly, false);
